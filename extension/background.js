@@ -18,11 +18,13 @@ const ALARM = "poll";
 const AUTO_ALARM = "auto";
 
 /* 自動更新の時刻（ローカル時間）。Macが起きているときだけ動くので回数は絞る。
-   朝・昼は今日分、夜は翌日分を取る（22時には今日の便がほぼ終わっているため）。 */
+   朝は今日分と明日分、昼は今日分、夜は翌日分を取る（22時には今日の便がほぼ終わっているため）。
+   朝に明日分も取るのは、夜22時より前でも「明日」タブで翌日の便を見られるようにするため
+   （2026-12-12、本人の希望。朝の回は約20分→約40分に延びる）。 */
 /* 制度枠(JOH)の自動枠はここには置かない。別の時刻表 CORP_SCHEDULE と
    自動ログイン（下の「自動ログイン」の節）で動かす（2026-11-07）。 */
 const AUTO_SCHEDULE = [
-  { hour: 7, minute: 0, days: [0] },
+  { hour: 7, minute: 0, days: [0, 1] },
   { hour: 12, minute: 0, days: [0] },
   { hour: 22, minute: 0, days: [1] },
 ];
@@ -684,6 +686,7 @@ async function runAuto() {
     if (!res.ok) return;
     await chrome.storage.local.set({ lastAutoBy: { ...lastBy, [hub]: Date.now() } });
     await log(`自動更新を開始（${hub === CORP_HUB ? "制度枠・今日分"
+      : slot.days.join() === "0,1" ? "今日・明日分"
       : slot.days[0] === 0 ? "今日分" : "明日分"}）`);
     await poll();
   } catch { /* オフライン等。次の枠で拾い直す */ }
