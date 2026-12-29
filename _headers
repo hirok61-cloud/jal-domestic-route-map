@@ -1,0 +1,10 @@
+# 静的ファイルに付けるセキュリティヘッダー（Cloudflare Workers の静的アセットが読む。このファイル自体は配信されない）。
+# Worker が自分で作る応答（/api/ など）には付かない。
+# CSP は Report-Only＝止めずにブラウザのコンソールへ記録するだけ（2026-12-29〜）。
+# 外部の読み込み先を増やしたら CSP にも足す。
+/*
+  X-Frame-Options: SAMEORIGIN
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://pics.avs.io; connect-src 'self' https://xymbknvwllwhmqlexege.supabase.co https://api.open-meteo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'

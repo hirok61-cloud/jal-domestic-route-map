@@ -190,6 +190,10 @@ Deno.serve(async (req: Request) => {
   /* hub は許可リスト。以前は無検証のまま jal_seat_requests に入り、?action=recent 経由で
      サイトの healthbar に未エスケープで描画されていた（格納型XSSの経路。2026-09-25 点検）。 */
   if (hub !== "HND" && hub !== "JOH") return json({ error: "hub が不正です" }, 400);
+  /* date も形を確かめる。無検証のまま下の PostgREST の URL に連結していたため、
+     「&limit=1」のように検索条件を書き足せた（2026-12-29 点検）。 */
+  const dateParam = url.searchParams.get("date");
+  if (dateParam !== null && !/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) return json({ error: "date が不正です" }, 400);
   const authed = UPDATE_KEY !== "" && req.headers.get("x-update-key") === UPDATE_KEY;
 
   /* ---------------------------------------------------------- 依頼を積む */
@@ -544,7 +548,7 @@ Deno.serve(async (req: Request) => {
 
   /* --------------------------------------------------- 推移を読む（公開） */
   if (req.method === "GET" && action === "history") {
-    const date = url.searchParams.get("date") ?? todayJST();
+    const date = dateParam ?? todayJST();
     const rows = await db(
       `${HISTORY}?hub=eq.${encodeURIComponent(hub)}&flight_date=eq.${date}` +
       `&order=captured_at.asc&select=captured_at,flights`,
@@ -555,7 +559,7 @@ Deno.serve(async (req: Request) => {
 
   /* ------------------------------------------------ スナップショットを読む */
   if (req.method === "GET") {
-    const date = url.searchParams.get("date") ?? todayJST();
+    const date = dateParam ?? todayJST();
     let rows = await db(
       `${SNAPSHOTS}?hub=eq.${encodeURIComponent(hub)}&flight_date=eq.${date}&select=payload&limit=1`,
     ).then((r) => r.json()).catch(() => null);
